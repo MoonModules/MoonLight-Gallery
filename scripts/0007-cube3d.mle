@@ -1,0 +1,173 @@
+// Cube: a wireframe 3D cube that turns, breathes toward the camera, and
+// leaves a trail, ported from Aurora's PatternCube.
+// Version 2 — faithful port, with two deliberate adjustments (see below).
+//
+// Origin: Aurora (https://github.com/pixelmatix/aurora) by Jason Coon,
+// PatternCube.h, adapted from Noel Bundy's Object3d
+// (https://github.com/TwystNeko/Object3d) and the Petty library
+// (https://code.google.com/p/peggy/, Windell H Oskay). MIT licensed; the
+// original headers carry the full license text.
+//
+// The ratio adjustment: the original sizes its camera distance from
+// MATRIX_WIDTH, which mis-frames the cube on a panel that is not square.
+// Here every size and distance comes from the SHORT side,
+// min(width, height): the cube half-width is min(width, height) - 4 (as the
+// original's min() already did), and the camera distance and focal length
+// are built from the short side too (see Version 2). The focal length scales with the
+// camera distance (see Version 2) and stays equal on both axes, so with
+// square pixels the cube is undistorted on any ratio.
+//
+// Version 2: the camera moved back. On a 256x192 panel the cube's corners
+// swing behind the camera (corner reach w*sqrt(3) = 326, camera 120..160),
+// and the projection mirrors them, so the cube folds into a star. The
+// camera now breathes between 1.9w and 2.3w, always past the corner reach,
+// and the focal length scales with it so the on-screen size is unchanged.
+// The focal control is now a percentage of that panel-scaled focal length
+// (100 = the original's framing; 77 = the old absolute focal 23).
+//
+// Adapted for MoonLive: there is no float anywhere, so the whole 3D sum is
+// done in whole numbers with the rotation matrix in 1/32768 units (one
+// radian is 10430 angle steps, sin and cos take whole angles 0..65535 and
+// answer whole, centered at 32768). The cube's vertices are rebuilt from
+// their index bits each time they are projected, and each edge is drawn
+// once, bright when either of its faces faces the viewer, instead of the
+// original's two passes. The wide-panel blur2d trail is dropped — MoonLive
+// has no blur — so the trail is always fade(), as on a narrow panel.
+// See cube-notes.md for the full scheme and every deviation.
+
+class CubeEffect {
+  int angx = 12000;   // rotation about X, one turn is 0..65535 (20 rad, mod one turn)
+  int angy = 38768;   // rotation about Y, one turn is 0..65535 (10 rad, mod one turn)
+  int cx = 0;         // cos(angx) - 32768, in 1/32768 units
+  int sx = 0;         // sin(angx) - 32768
+  int cy = 0;         // cos(angy) - 32768
+  int sy = 0;         // sin(angy) - 32768
+  int zc = 160;       // camera distance, breathed by beatsin every frame
+  int focalPx = 0;    // focal length in pixels, set every frame from zc and focal
+  byte hue = 0;       // palette index, steps every 8 frames
+  int frame = 0;      // frames since the last hue step
+  byte spin = 100;    // rotation speed, percent; 0 freezes the cube
+  byte fadeAmt = 40;  // trail fade per frame; 0 smears, 255 clears
+  byte focal = 100;   // focal length, percent of the panel-scaled focal; 100 is the original's framing
+
+  int dimensions() { return 2; }
+
+  string tags() { return "💫"; }
+
+  void defineControls() {
+    addControl("spin", spin, 0, 200); // rotation speed, percent
+    addControl("trail", fadeAmt, 0, 255); // trail fade per frame
+    addControl("focal", focal, 25, 200); // focal length, percent of the panel-scaled focal
+  }
+
+  // Project vertex v to the screen, as the original's rotate() does.
+  // The local vertex comes from the index bits: x is +w when bits 0 and 1
+  // differ, y is +w when bit 1 is 0, z is +w when bit 2 is 0.
+  Coord3D proj(int v) {
+    int w = min(width, height) - 4;
+    int b0 = mod(v, 2);
+    int b1 = mod(div(v, 2), 2);
+    int b2 = mod(div(v, 4), 2);
+    int lx = w;
+    if (b0 == b1) { lx = 0 - w; }
+    int ly = w;
+    if (b1 == 1) { ly = 0 - w; }
+    int lz = w;
+    if (b2 == 1) { lz = 0 - w; }
+    // Rotate. The matrix is m00=cy, m01=0, m02=-sy, m10=sx*sy, m11=cx,
+    // m12=sx*cy, m20=cx*sy, m21=-sx, m22=cx*cy, all in 1/32768 units.
+    // Each product is divided back down before it can overflow a 32-bit
+    // int, so no intermediate ever nears the limit.
+    int ax = div(cy * lx - sy * lz, 32768);
+    int ay = div(div(sx * sy, 32768) * lx + cx * ly + div(sx * cy, 32768) * lz, 32768);
+    int az = div(div(cx * sy, 32768) * lx - sx * ly + div(cx * cy, 32768) * lz, 32768) + zc;
+    // Project, focalPx on both axes, floored by the division as in the
+    // original (whole division truncates toward zero, the original's
+    // floor() toward minus infinity: at most a pixel apart).
+    int px = div(width, 2) + div(focalPx * ax, az);
+    int py = div(height, 2) - div(focalPx * ay, az);
+    return Coord3D(px, py, 0);
+  }
+
+  // 1 when the face through vertices a, b, c faces the viewer. The test
+  // is the original's: the cross product of the first three screen points
+  // of the face, back when it is below zero.
+  int front(int a, int b, int c) {
+    Coord3D pa = proj(a);
+    Coord3D pb = proj(b);
+    Coord3D pc = proj(c);
+    int cross = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x);
+    if (cross < 0) { return 0; }
+    return 1;
+  }
+
+  // Draw one edge at a colour. The endpoints are clamped here because
+  // line() clamps a negative endpoint to the far edge instead of zero.
+  void edge(int a, int b, RGB c) {
+    Coord3D pa = proj(a);
+    Coord3D pb = proj(b);
+    line(clamp(pa.x, 0, width - 1), clamp(pa.y, 0, height - 1),
+         clamp(pb.x, 0, width - 1), clamp(pb.y, 0, height - 1),
+         c.r, c.g, c.b);
+  }
+
+  void tick() {
+    // Trails first, as in the original.
+    fade(fadeAmt);
+
+    // The camera breathes between 1.9w and 2.3w, always past the corners'
+    // reach (w*sqrt(3)), so no vertex ever passes behind the camera — on
+    // the original's 120..160 the corners of a 256x192 panel did, and the
+    // projection mirrored them into a star. The focal length scales with
+    // the camera distance, so the on-screen size stays the original's:
+    // focalPx is zc * 3 / 14 at focal 100, the original's 30/140 ratio.
+    int sh = min(width, height);
+    int w = sh - 4;
+    int zlo = div(w * 19, 10);
+    int zhi = div(w * 23, 10);
+    zc = beatsin(2, t, zhi - zlo) + zlo;
+    focalPx = div(zc * 3 * focal, 1400);
+
+    // The rotation speeds breathe, 0.01..0.05 radians a frame. One radian
+    // is 10430 angle steps, so the speeds are 104..520 steps a frame; the
+    // cosine speed is the sine shifted a quarter period (3000 ms at 5 bpm).
+    int stepx = div((beatsin(3, t, 4) + 1) * 104 * spin, 100);
+    int stepy = div((beatsin(5, t + 3000, 4) + 1) * 104 * spin, 100);
+    angx = mod(angx + stepx, 65536);
+    angy = mod(angy + stepy, 65536);
+    cx = cos(angx) - 32768;
+    sx = sin(angx) - 32768;
+    cy = cos(angy) - 32768;
+    sy = sin(angy) - 32768;
+
+    // Which faces face the viewer, in the original's vertex order.
+    int f0 = front(1, 0, 3);
+    int f1 = front(0, 4, 7);
+    int f2 = front(4, 0, 1);
+    int f3 = front(4, 5, 6);
+    int f4 = front(1, 2, 6);
+    int f5 = front(2, 3, 7);
+
+    RGB dim = paletteRGB(hue, 64);
+    RGB bright = paletteRGB(hue, 255);
+
+    // Each edge once, bright when either of its faces faces the viewer.
+    // That is the original's two passes in one: an edge is dim only when
+    // both its faces are hidden, bright otherwise.
+    if (f0 == 1 || f2 == 1) { edge(0, 1, bright); } else { edge(0, 1, dim); }
+    if (f0 == 1 || f4 == 1) { edge(1, 2, bright); } else { edge(1, 2, dim); }
+    if (f0 == 1 || f5 == 1) { edge(2, 3, bright); } else { edge(2, 3, dim); }
+    if (f0 == 1 || f1 == 1) { edge(3, 0, bright); } else { edge(3, 0, dim); }
+    if (f2 == 1 || f3 == 1) { edge(4, 5, bright); } else { edge(4, 5, dim); }
+    if (f3 == 1 || f4 == 1) { edge(5, 6, bright); } else { edge(5, 6, dim); }
+    if (f3 == 1 || f5 == 1) { edge(6, 7, bright); } else { edge(6, 7, dim); }
+    if (f1 == 1 || f3 == 1) { edge(7, 4, bright); } else { edge(7, 4, dim); }
+    if (f1 == 1 || f2 == 1) { edge(0, 4, bright); } else { edge(0, 4, dim); }
+    if (f2 == 1 || f4 == 1) { edge(1, 5, bright); } else { edge(1, 5, dim); }
+    if (f4 == 1 || f5 == 1) { edge(2, 6, bright); } else { edge(2, 6, dim); }
+    if (f1 == 1 || f5 == 1) { edge(3, 7, bright); } else { edge(3, 7, dim); }
+
+    frame = frame + 1;
+    if (frame == 8) { frame = 0; hue = hue + 1; }
+  }
+}
