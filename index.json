@@ -89,5 +89,18 @@
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/7",
     "votes": 0,
     "thumb": "thumbs/0007.webp"
+  },
+  {
+    "issue": 10,
+    "kind": "Effect script",
+    "name": "NeonOrbit",
+    "file": "scripts/0010-neonorbit.mle",
+    "description": "Neon Orbit sends multicolor concentric shapes sweeping out to the edges of a 2D MoonLight layout. Choose from eight shapes, three neon palettes, and outward, inward, or pulsing motion. Adjust speed, ring density, line thickness, glow, twist, and brightness on the effect card.\n\nAdd it as a MoonLive effect under a layer with a 2D layout. Tested on a 256 × 256 layout. The attached animation is a simulation of the default Octagon and Ion settings. Source filename: `NeonOrbit.mle`.",
+    "media": "https://github.com/user-attachments/assets/2abc2e78-5576-45b4-8c07-385aa13b5480",
+    "firmware": "7.1.0-dev.300",
+    "author": "GK-Triumvirate",
+    "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/10",
+    "votes": 0,
+    "thumb": "thumbs/0010.webp"
   }
 ]

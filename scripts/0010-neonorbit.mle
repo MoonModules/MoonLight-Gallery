@@ -1,0 +1,114 @@
+class NeonOrbit {
+  byte shape = 6;
+  byte palette = 0;
+  byte direction = 0;
+  byte speed = 36;
+  byte density = 13;
+  byte glow = 82;
+  byte twist = 31;
+  byte brightness = 85;
+  byte thickness = 27;
+  int previous = 0;
+  int travel = 55800;
+  int pitch = 0;
+  int shift = 0;
+  int sector = 0;
+  int inset = 0;
+  int shortSide = 0;
+
+  int dimensions() { return 2; }
+
+  void defineControls() {
+    addSelect("Shape", shape, "Circle|Triangle|Square|Diamond|Pentagon|Hexagon|Octagon|Star");
+    addSelect("Palette", palette, "Ion|Solar|Aurora");
+    addSelect("Direction", direction, "Out|In|Pulse");
+    addControl("Speed", speed, 0, 100);
+    addControl("Ring density", density, 3, 22);
+    addControl("Line thickness", thickness, 3, 100);
+    addControl("Glow", glow, 0, 100);
+    addControl("Twist", twist, 0, 100);
+    addControl("Brightness", brightness, 0, 100);
+  }
+
+  int outline(int angle) {
+    if (shape == 0) { return 256; }
+    int origin = 49152;
+    if (shape == 2) { origin = 8192; }
+    // MoonLive mod keeps the dividend's sign.
+    int a = mod(angle - origin + 65536, 65536);
+    int local = a % sector;
+    if (shape != 7) {
+      return inset * 256 / (cos(local - sector / 2) - 32768);
+    }
+    int first = sin(sector - local) - 32768;
+    int second = sin(local) - 32768;
+    if (a / sector % 2 == 0) {
+      return inset * 145 / ((first * 145 + second * 256) / 256);
+    }
+    return inset * 145 / ((first * 256 + second * 145) / 256);
+  }
+
+  void paint(int i, int hue, int light, int white) {
+    int red = 30 + hue * 220 / 255;
+    int green = 205 - hue * 161 / 255;
+    int blue = 255;
+    if (palette == 1) {
+      red = 255;
+      green = 38 + hue * 185 / 255;
+      blue = 137 - hue * 100 / 255;
+    }
+    if (palette == 2) {
+      red = 37 + hue * 86 / 255;
+      green = 242 - hue * 163 / 255;
+      blue = 115 + hue * 140 / 255;
+    }
+    red = red + (255 - red) * white / 255;
+    green = green + (255 - green) * white / 255;
+    blue = blue + (255 - blue) * white / 255;
+    setRGB(i, red * light / 255, green * light / 255, blue * light / 255);
+  }
+
+  void pixel(int i, int dx, int dy, int colorPhase, int coreWidth) {
+    int radius = polarR(dx, dy);
+    int angle = polarA(dx, dy);
+    int bend = twist * (8192 - radius * 16384 / (radius + shortSide * 8)) / 100;
+    int contour = outline(angle - bend);
+    int band = radius * 16384 / ((pitch * contour + 2) / 4);
+    int nearest = abs(mod(band - shift + 384, 256) - 128);
+    int core = max(0, 255 - nearest * 255 / coreWidth);
+    int halo = 255 - nearest * 2;
+    int light = min(255, core * 82 / 100 + halo * halo * glow / 46000);
+    int hue = cos(angle + band * 23 - colorPhase) / 256;
+    paint(i, hue, light * brightness / 100, core * 32 / 100);
+  }
+
+  void tick() {
+    if (width == 0 || height == 0) { return; }
+    int elapsed = clamp(t - previous, 0, 100);
+    previous = t;
+    travel = mod(travel + elapsed * speed, 5713920);
+    int phase = travel / 186;
+    shift = phase;
+    if (direction == 1) { shift = 0 - phase; }
+    if (direction == 2) { shift = (sin(phase * 256 / 5) - 32768) / 75; }
+    shift = mod(shift + 32768, 256);
+    int colorPhase = phase * 128;
+    shortSide = min(width, height);
+    pitch = 26 + shortSide * 8 / density;
+    int coreWidth = min(128, thickness + 1720 / pitch);
+    int sides = 4;
+    if (shape == 1) { sides = 3; }
+    if (shape == 4) { sides = 5; }
+    if (shape == 5) { sides = 6; }
+    if (shape == 6) { sides = 8; }
+    if (shape == 7) { sides = 10; }
+    sector = turn(sides);
+    inset = cos(sector / 2) - 32768;
+    if (shape == 7) { inset = sin(sector) - 32768; }
+    for (int y = 0; y < height; y = y + 1) {
+      for (int x = 0; x < width; x = x + 1) {
+        pixel(y * width + x, (2 * x + 1 - width) * 8, (2 * y + 1 - height) * 8, colorPhase, coreWidth);
+      }
+    }
+  }
+}
