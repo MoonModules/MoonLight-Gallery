@@ -1,0 +1,122 @@
+// Julia Flow: a Julia set that listens. Its constant travels round the edge
+// Version 7 — cruise range is now no rotation to one turn per bar: 0..512
+// (512 is one turn per 2 s bar at 120 BPM on the 64 fps panel). Cruise is
+// an int now, since a byte wraps above 255. Rainbow palette still burned in.
+// of the Mandelbrot set's main cardioid, faster for a moment on each beat,
+// pushed outward by the bass where the set breaks into finer filaments,
+// its colours drifting with the treble and jumping on a chord change.
+//
+// The picture is folded into mirrored wedges, a kaleidoscope, as in
+// MatrixPrism's Julia Flow (composer/public/patterns/visualizer-app/julia.js),
+// and the palette cycles several times across the escape range, so the
+// colours run through the rainbow instead of sitting in one range. The
+// rainbow itself is burned into the sixteen palette entries by the script,
+// so the panel's palette picker stays out of the way while this runs.
+//
+// The motion follows MatrixPrism's Julia Flow: the cardioid edge
+// c = e^(iθ)/2 - e^(2iθ)/4, with smooth colouring from the escape count.
+// The per-pixel work reuses the escape-time kernel of MoonLight's own
+// fractal.mle, so this sits beside it in effects/audio as its
+// audio-reactive twin.
+//
+// Without audio every audio call answers 0, so the set still travels at its
+// cruising speed on a rig with no microphone.
+
+class JuliaFlowEffect {
+  int cruise = 40;    // cardioid travel with no music, angle steps per frame
+  byte surge = 96;     // how much a beat kicks the travel, 0 for none
+  byte bassPush = 128; // how far the bass pushes c outward, 0 for none
+  byte iters = 48;     // escape-time iterations per pixel
+  byte zoom = 36;      // how far into the set to look
+  byte segments = 4;   // mirrored wedges to fold the picture into, 1 for none
+  byte bands = 3;      // palette cycles across the escape range
+
+  int phase = 0;    // where c is on the cardioid, one turn is 0..65535
+  int surgeNow = 0; // the beat's kick, decaying away over a few frames
+  int bass = 0;     // the bass, followed fast up and slowly down
+  int hue16 = 0;    // the palette drift, in 16ths
+
+  int dimensions() { return 2; }
+
+  string tags() { return "💫🎶"; }
+
+  void defineControls() {
+    addControl("cruise", cruise, 0, 512); // no rotation at 0, one turn per bar at 512 (120 BPM, 64 fps)
+    addControl("surge", surge, 0, 128); // the beat's kick to the travel
+    addControl("bassPush", bassPush, 0, 128); // the bass pushing c outward
+    addControl("iters", iters, 8, 64); // escape-time iterations per pixel
+    addControl("zoom", zoom, 12, 40); // how far into the set to look
+    addControl("segments", segments, 1, 8); // mirrored wedges, 1 for no fold
+    addControl("bands", bands, 1, 8); // palette cycles across the escape range
+  }
+
+  void tick() {
+    // Burn a rainbow palette into the sixteen entries, every frame, so the
+    // palette picker stays out of the way while this effect runs. Delete
+    // this block to hand the palette back to the picker.
+    for (int i = 0; i < 16; i = i + 1) { setPalEntryHSV(i, i * 16, 255, 255); }
+
+    // The bass, fast up and slow down, as in glow.mle.
+    int now = audioBass();
+    if (now > bass) { bass = bass + div(now - bass, 2); }
+    else { bass = bass - div(bass - now, 16); }
+
+    // A beat kicks the travel hard, then the kick decays over a few frames.
+    // It also jumps the palette, so a beat is visible as a colour snap.
+    if (audioBeat()) { surgeNow = surge * 32; hue16 = hue16 + 256; }
+    surgeNow = surgeNow - div(surgeNow, 4);
+
+    // Cruising, a full turn takes about 26 seconds at 40, one bar at 512.
+    phase = mod(phase + cruise + div(surgeNow, 64), 65536);
+
+    // The cardioid's edge, as in fractal.mle, with the bass pushing c
+    // outward: the set breaks into finer filaments out there.
+    fixed jx = (toFixed(cos(phase) - 32768) / 2560 * toFixed(128) / 3277
+        - toFixed(cos(phase * 2) - 32768) / 5120 * toFixed(128) / 3277)
+       * toFixed(870 + div(bass * bassPush, 128)) / 1000;
+    fixed jy = (toFixed(sin(phase) - 32768) / 2560 * toFixed(128) / 3277
+        - toFixed(sin(phase * 2) - 32768) / 5120 * toFixed(128) / 3277)
+       * toFixed(870 + div(bass * bassPush, 128)) / 1000;
+
+    // The treble drifts the palette, a chord change jumps it, and the
+    // swelling level sets how bright the picture burns.
+    hue16 = hue16 + div(audioTreble(), 16) + 8;
+    if (audioChordChange()) { hue16 = hue16 + 512; }
+    int shift = mod(div(hue16, 16), 256);
+    int bri = 140 + div(audioSmooth(), 3);
+
+    // The bass also leans into the set, as it does in Julia Flow.
+    fixed zx = toFixed(zoom + div(bass, 16)) / 40;
+    int wedge = div(65536, segments);
+
+    for (int y = 0; y < height; y = y + 1) {
+      for (int x = 0; x < width; x = x + 1) {
+        fixed px = uvX(x, width, height);
+        fixed py = uvY(y, width, height);
+        // Fold the picture into mirrored wedges, as Julia Flow does.
+        // polarA and polarR take whole numbers, so the fold works in whole
+        // pixel offsets from the center, and only the radius comes back
+        // into shader space, divided by the short side.
+        if (segments > 1) {
+          int ox = x - div(width, 2);
+          int oy = y - div(height, 2);
+          int a = mod(polarA(ox, oy), wedge);
+          a = min(a, wedge - a);
+          int r = polarR(ox, oy);
+          fixed rf = fdiv(toFixed(r), toFixed(min(width, height)));
+          // 32768 in two steps: a literal over 32767 cannot join a fixed
+          // value, so the cosine's scale-down is / 256 / 128 instead.
+          px = rf * toFixed(cos(a) - 32768) / 256 / 128;
+          py = rf * toFixed(sin(a) - 32768) / 256 / 128;
+        }
+        fixed cx = px * zx;
+        fixed cy = py * zx;
+
+        int n = escape(cx, cy, jx, jy, iters);
+
+        if (n == 0) { setPaletteColor(x, y, 0, 255); }   // inside the set
+        else { setPaletteColor(x, y, mod(n * bands + shift, 256), bri); }
+      }
+    }
+  }
+}

@@ -91,6 +91,19 @@
     "thumb": "thumbs/0007.webp"
   },
   {
+    "issue": 8,
+    "kind": "Effect script",
+    "name": "JuliaScope",
+    "file": "scripts/0008-juliascope.mle",
+    "description": "Runs a Julia set with modifiers from audio features.  Quarter fold  for a kalidascope view.  Play with where audio effects change the pattern!  On a rpi5, it's blistering fast, milage varies on others.",
+    "media": "https://github.com/user-attachments/assets/b533c817-09fa-426b-93f4-4d5f84ae971e",
+    "firmware": "7.1.0-dev",
+    "author": "AnjinMeili",
+    "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/8",
+    "votes": 0,
+    "thumb": "thumbs/0008.webp"
+  },
+  {
     "issue": 10,
     "kind": "Effect script",
     "name": "NeonOrbit",
