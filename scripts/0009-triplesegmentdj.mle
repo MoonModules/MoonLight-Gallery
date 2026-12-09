@@ -1,0 +1,102 @@
+// Piano bar: the notes on a 108 x 3 bar. The top row is the piano, each key at its place by pitch;
+// the middle row, the brightest, shows the bass note under its key, the kick as a pulse, the snare at both ends and the hats as sparkles;
+// the bottom row is the harmony: twelve zones, C to B, each as strong as its pitch class, over a tint of the key, flashing on a chord change.
+
+class PianoBarEffect {
+  byte decay = 24;
+  byte bottomRun = 0;
+  byte kickBri = 90;
+  byte snareBri = 200;
+  byte hatBri = 160;
+  byte chordFlash = 120;
+  byte keyTint = 25;
+  byte bassGain = 200;
+  byte bassWidth = 5;
+  int flash = 0;   // the chord change's flash, falling back each frame
+
+  int dimensions() { return 2; }
+
+  string tags() { return "💫🎶"; }
+
+  void defineControls() {
+    addControl("decay", decay, 1, 120); // how fast a lit key fades, per frame
+    addSelect("bottomRun", bottomRun, "last run|first run"); // which wired run is the bottom of the bar: the harmony there, the piano at the other end
+    addControl("kickBri", kickBri, 0, 255); // the kick's pulse across the bass row
+    addControl("snareBri", snareBri, 0, 255); // the snare's flash at both ends
+    addControl("hatBri", hatBri, 0, 255); // the hats' sparkles
+    addControl("chordFlash", chordFlash, 0, 255); // the harmony row's flash on a chord change
+    addControl("keyTint", keyTint, 0, 120); // the harmony row's resting tint in the key's color
+    addControl("bassGain", bassGain, 50, 255); // how hard the bass level drives the bass note, in percent
+    addControl("bassWidth", bassWidth, 0, 20); // how many lights the bass note glows to each side
+  }
+
+  // Light piano key k (0 = A0 of 88) on row y in its pitch class's color.
+  void key(int k, int y, int bri) {
+    int x0 = div(k * width, 88);
+    int x1 = div((k + 1) * width, 88);
+    if (x1 <= x0) { x1 = x0 + 1; }
+    RGB c = paletteRGB(mod(k + 9, 12) * 21, bri);
+    for (int x = x0; x < x1; x = x + 1) { setRGB(y * width + x, c); }
+  }
+
+  void tick() {
+    fade(decay);
+    int mid = div(height, 2);
+    int low = height - 1;
+    int top = 0;
+    if (bottomRun == 1) { low = 0; top = height - 1; }
+
+    for (int k = 0; k < 88; k = k + 1) {
+      if (audioNoteOnset(k)) { key(k, top, 255); }
+    }
+
+    int kick = audioOnset(0);
+    if (kick > 0) {
+      int b = div(kick * kickBri, 255);
+      for (int x = 0; x < width; x = x + 1) { addRGB(mid * width + x, b, div(b, 4), 0); }
+    }
+    if (audioOnset(1) > 0) {
+      for (int x = 0; x < 6; x = x + 1) {
+        addRGB(mid * width + x, snareBri, snareBri, snareBri);
+        addRGB(mid * width + width - 1 - x, snareBri, snareBri, snareBri);
+      }
+    }
+    if (audioOnset(2) > 0) {
+      for (int i = 0; i < 3; i = i + 1) {
+        addRGB(mid * width + random16(width), 0, div(hatBri, 2), hatBri);
+      }
+    }
+
+    int note = audioBassNote();
+    if (note >= 21) {
+      int k = note - 21;
+      int bri = clamp(div(audioBass() * bassGain, 100), 100, 255);
+      int cx = div(k * width + div(width, 2), 88);
+      for (int dx = 0 - bassWidth; dx <= bassWidth; dx = dx + 1) {
+        int x = cx + dx;
+        if (x >= 0 && x < width) {
+          RGB c = paletteRGB(mod(k + 9, 12) * 21, div(bri * (bassWidth + 1 - abs(dx)), bassWidth + 1));
+          setRGB(mid * width + x, c);
+        }
+      }
+    }
+
+    if (audioChordChange()) { flash = chordFlash; }
+    int keyNow = audioKey();
+    RGB tint = paletteRGB(0, 0);
+    if (keyNow > 0) { tint = paletteRGB(mod(keyNow - 1, 12) * 21, keyTint); }
+    for (int pc = 0; pc < 12; pc = pc + 1) {
+      int c = audioChroma(pc);
+      int bri = div(c * c, 255);
+      RGB z = tint;
+      if (bri > keyTint) { z = paletteRGB(pc * 21, bri); }
+      int x0 = div(pc * width, 12);
+      int x1 = div((pc + 1) * width, 12);
+      for (int x = x0; x < x1; x = x + 1) {
+        setRGB(low * width + x, z);
+        if (flash > 0) { addRGB(low * width + x, flash, flash, flash); }
+      }
+    }
+    flash = div(flash * 3, 4);
+  }
+}

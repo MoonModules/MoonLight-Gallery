@@ -104,6 +104,19 @@
     "thumb": "thumbs/0008.webp"
   },
   {
+    "issue": 9,
+    "kind": "Effect script",
+    "name": "TripleSegmentDJ",
+    "file": "scripts/0009-triplesegmentdj.mle",
+    "description": "An example of bringing discovered audio features into light strands.  \n\nThis fixture has three strands of about 100 pixels side by side in an aluminum channel.  Just down and back, then down again in a serpentine layout.  Setup as three segments.  Each assigned a differing effect and texture.\n\nA demo to help me learn.  Play around, try different values and functions.  Add modifiers, or... :)",
+    "media": "https://github.com/user-attachments/assets/79a3f7d2-2f6f-4036-b8af-3fb3b9fca678",
+    "firmware": "7.1.0",
+    "author": "AnjinMeili",
+    "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/9",
+    "votes": 0,
+    "thumb": "thumbs/0009.webp"
+  },
+  {
     "issue": 10,
     "kind": "Effect script",
     "name": "NeonOrbit",
