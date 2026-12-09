@@ -1,6 +1,6 @@
 name: Check a contribution
 
-# On every submission and edit: say in the issue what is missing, or mark it ready for a maintainer.
+# On every submission and edit: say in the issue what is missing, or mark it ready and accept it, unless it is accepted already.
 on:
   issues:
     types: [opened, edited, reopened]
@@ -12,6 +12,8 @@ jobs:
   check:
     if: contains(github.event.issue.labels.*.name, 'contribution')
     runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,3 +39,14 @@ jobs:
             gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md
             gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --add-label needs-fix --remove-label ready
           fi
+
+  # A passing contribution goes into the gallery at once. An accepted entry's edit waits for a maintainer to accept it again, the review of a change to a published entry.
+  accept:
+    needs: check
+    if: needs.check.outputs.ok == 'true' && !contains(github.event.issue.labels.*.name, 'accepted')
+    uses: ./.github/workflows/accept.yml
+    with:
+      auto: true
+    permissions:
+      contents: write
+      issues: write

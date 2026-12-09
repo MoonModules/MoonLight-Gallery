@@ -10,7 +10,8 @@
     "author": "ewowi",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/1",
     "votes": 0,
-    "thumb": "thumbs/0001.webp"
+    "thumb": "thumbs/0001.webp",
+    "mediaType": "picture"
   },
   {
     "issue": 2,
@@ -23,7 +24,8 @@
     "author": "wompslab",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/2",
     "votes": 1,
-    "thumb": "thumbs/0002.webp"
+    "thumb": "thumbs/0002.webp",
+    "mediaType": "picture"
   },
   {
     "issue": 3,
@@ -36,7 +38,8 @@
     "author": "ewowi",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/3",
     "votes": 0,
-    "thumb": "thumbs/0003.webp"
+    "thumb": "thumbs/0003.webp",
+    "mediaType": "picture"
   },
   {
     "issue": 4,
@@ -49,7 +52,8 @@
     "author": "wompslab",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/4",
     "votes": 1,
-    "thumb": "thumbs/0004.webp"
+    "thumb": "thumbs/0004.webp",
+    "mediaType": "video"
   },
   {
     "issue": 5,
@@ -62,7 +66,8 @@
     "author": "wompslab",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/5",
     "votes": 1,
-    "thumb": "thumbs/0005.webp"
+    "thumb": "thumbs/0005.webp",
+    "mediaType": "video"
   },
   {
     "issue": 6,
@@ -75,7 +80,8 @@
     "author": "wompslab",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/6",
     "votes": 1,
-    "thumb": "thumbs/0006.webp"
+    "thumb": "thumbs/0006.webp",
+    "mediaType": "picture"
   },
   {
     "issue": 7,
@@ -88,7 +94,8 @@
     "author": "AnjinMeili",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/7",
     "votes": 0,
-    "thumb": "thumbs/0007.webp"
+    "thumb": "thumbs/0007.webp",
+    "mediaType": "picture"
   },
   {
     "issue": 8,
@@ -101,7 +108,8 @@
     "author": "AnjinMeili",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/8",
     "votes": 0,
-    "thumb": "thumbs/0008.webp"
+    "thumb": "thumbs/0008.webp",
+    "mediaType": "video"
   },
   {
     "issue": 9,
@@ -114,7 +122,8 @@
     "author": "AnjinMeili",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/9",
     "votes": 0,
-    "thumb": "thumbs/0009.webp"
+    "thumb": "thumbs/0009.webp",
+    "mediaType": "video"
   },
   {
     "issue": 10,
@@ -127,6 +136,7 @@
     "author": "GK-Triumvirate",
     "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/10",
     "votes": 0,
-    "thumb": "thumbs/0010.webp"
+    "thumb": "thumbs/0010.webp",
+    "mediaType": "picture"
   }
 ]

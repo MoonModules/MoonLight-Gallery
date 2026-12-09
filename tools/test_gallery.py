@@ -202,6 +202,25 @@ class Thumbnails(unittest.TestCase):
             self.assertNotIn("thumb", index[2])
             self.assertFalse(gallery.make_thumbs(index[:2], root, fetch, still))
 
+    def test_an_entry_without_a_media_type_is_probed_once_and_an_unreadable_one_keeps_none(self):
+        index = [{"issue": 1, "media": "https://x/1.gif", "mediaType": "picture"},
+                 {"issue": 2, "media": "https://x/2.mp4"},
+                 {"issue": 3, "media": "https://x/broken"}]
+        probed = []
+        def probe(url):
+            if url.endswith("broken"):
+                raise OSError("404")
+            probed.append(url)
+            return "video"
+        self.assertTrue(gallery.fill_media_types(index, probe))
+        self.assertEqual(probed, ["https://x/2.mp4"])   # the one that has a type is not probed again
+        self.assertEqual(index[1]["mediaType"], "video")
+        self.assertNotIn("mediaType", index[2])
+        self.assertFalse(gallery.fill_media_types(index[:2], probe))
+
+    def test_a_youtube_page_is_a_link_without_a_request(self):
+        self.assertEqual(gallery.probe_type("https://youtu.be/dQw4w9WgXcQ"), "link")
+
     def test_re_accepting_an_issue_drops_its_thumbnail_so_a_new_picture_gets_a_new_one(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

@@ -237,6 +237,31 @@ def frame(src: Path, dest: Path) -> None:
     raise ValueError("ffmpeg made no frame")
 
 
+def probe_type(url: str) -> str:
+    """Whether a picture or video reads as `picture`, `video` or `link`, from one byte's response, so the gallery builds the element it needs without fetching the media; a YouTube page and anything else is a link."""
+    if thumb_source(url) != url:
+        return "link"
+    req = urllib.request.Request(url, headers={"Range": "bytes=0-0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        kind = r.headers.get_content_type()
+    return "video" if kind.startswith("video/") else "picture" if kind.startswith("image/") else "link"
+
+
+def fill_media_types(index: list, probe=probe_type) -> bool:
+    """Give every entry without a `mediaType` one; True when any was set. An unreadable picture keeps none, and the gallery tries it as a picture."""
+    changed = False
+    for e in index:
+        if e.get("mediaType"):
+            continue
+        try:
+            e["mediaType"] = probe(e.get("media", ""))
+        except Exception as err:   # one unreadable picture leaves that entry without a type, not the rest
+            print(f"#{e['issue']}: no media type ({err})", file=sys.stderr)
+            continue
+        changed = True
+    return changed
+
+
 def make_thumbs(index: list, root: Path = ROOT, fetch=download, still=frame) -> bool:
     """Give every entry without a thumbnail one under thumbs/, named by its issue; True when any was made. An entry whose picture cannot be read keeps none, and the gallery shows its kind instead."""
     made = False
@@ -268,7 +293,7 @@ def main() -> int:
         return 0
     if command == "thumbs":
         index = json.loads(INDEX.read_text(encoding="utf-8"))
-        if make_thumbs(index):
+        if make_thumbs(index) | fill_media_types(index):   # both run, each filling what it misses
             INDEX.write_text(json.dumps(index, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return 0
     entry = parse(os.environ.get("ISSUE_BODY", ""))

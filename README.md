@@ -12,7 +12,7 @@ The discussion stays on that issue, and the file itself lives here once it is ac
 | `presets/` | presets: a look (the effects stack), a palette, or both, as one JSON document; pins, brightness and layouts belong to one rig and are left out | a file in `/.config/presets`, or the body of `PATCH /api/state` |
 | `scripts/` | MoonLive scripts: effects (`.mle`), layouts (`.mll`), modifiers (`.mlm`), services (`.mls`) and palettes (`.mlp`) | a file in `/moonlive`, or pasted into the MoonLive editor |
 
-[`index.json`](index.json) lists every entry with its name, kind, file, picture or video, author, the MoonLight version it was made on, the issue where it was discussed, and its votes.
+[`index.json`](index.json) lists every entry with its name, kind, file, picture or video and whether it is a `picture`, a `video` or a `link`, author, the MoonLight version it was made on, the issue where it was discussed, and its votes.
 `thumbs/` holds a small still of each entry's picture or video, made when it is accepted, which the Gallery browses by before an entry is opened.
 
 ## Installing an entry
@@ -36,9 +36,8 @@ The counts go into `index.json` once a day, so the gallery can show what people 
 3. Tick the CC0 box, which lets anyone use it.
 
 A check runs as soon as you submit and on every edit, and says in the issue what is still missing.
-Once it passes, the issue is marked `ready`.
+Once it passes, the file is added to the gallery, linked from the issue, and the issue closes.
 People can comment, and you can edit the issue to improve the file.
-When a maintainer adds the `accepted` label, the file is added to the gallery, linked from the issue, and the issue closes.
 To update an accepted entry, edit its issue, the file or the picture, and ask for it to be accepted again: the new file, picture and thumbnail replace the old ones.
 
 ## License
@@ -48,12 +47,13 @@ Contributors agree to that when they share, so a preset or script can be used an
 
 ## For maintainers
 
-The labels: `contribution` (set by the form), `ready` and `needs-fix` (set by the check), and `accepted` (set by you).
-Accepting is adding `accepted`: [`accept.yml`](.github/workflows/accept.yml) runs the same check, commits the file under `presets/` or `scripts/` as `<issue>-<name>`, updates `index.json`, comments the link, and closes the issue.
+The labels: `contribution` (set by the form), `ready` and `needs-fix` (set by the check), and `accepted` (set when an entry is added).
+A new contribution is accepted as soon as its check passes: [`check.yml`](.github/workflows/check.yml) calls [`accept.yml`](.github/workflows/accept.yml), which runs the same check, commits the file under `presets/` or `scripts/` as `<issue>-<name>`, updates `index.json`, comments the link, labels the issue `accepted` and closes it.
+To take an entry out, delete its file and its `index.json` entry, and the issue stays as the record.
 A contribution that no longer passes the check is not added; the issue says why and loses the label.
 [`check.yml`](.github/workflows/check.yml) runs on every submission and edit, and [`votes.yml`](.github/workflows/votes.yml) counts the likes on accepted issues once a day.
 Both use [`tools/gallery.py`](tools/gallery.py), whose tests run on every change to it.
 
-An accepted entry is a snapshot of its issue. Editing the issue afterwards runs only the check, so the gallery keeps the old file and picture until you accept it again: remove `accepted` and add it back, and the entry, its file and its thumbnail are replaced with what the issue holds now. That is the review step, which is why it is not automatic.
+An accepted entry is a snapshot of its issue. Editing the issue afterwards runs only the check, so the gallery keeps the old file and picture until you accept it again: remove `accepted` and add it back, and the entry, its file and its thumbnail are replaced with what the issue holds now. That is the review of a change to a published entry, which is why only a new contribution is accepted automatically.
 
 The issue is the record. A fix to an accepted file goes into the issue's File field as well as the repo, or accepting again puts the old file back; the check runs on that edit and shows `needs-fix` first if the file is refused.

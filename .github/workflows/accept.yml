@@ -1,24 +1,31 @@
 name: Accept a contribution
 
-# A maintainer adds the `accepted` label: the file and its index entry are committed, and the issue closes with a link.
-# Adding a label needs triage rights, so accepting stays a maintainer's decision.
+# A new contribution is accepted once its check passes (check.yml calls this), and a maintainer accepts again by adding the `accepted` label:
+# the file and its index entry are committed, and the issue closes with a link.
 on:
   issues:
     types: [labeled]
+  workflow_call:
+    inputs:
+      auto:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   issues: write
 
-concurrency:
-  group: gallery-index   # one accept at a time, since each rewrites index.json
-
 jobs:
   accept:
-    if: github.event.label.name == 'accepted' && contains(github.event.issue.labels.*.name, 'contribution')
+    if: inputs.auto || (github.event.label.name == 'accepted' && contains(github.event.issue.labels.*.name, 'contribution'))
     runs-on: ubuntu-latest
+    concurrency:
+      group: gallery-index   # one writer of index.json at a time
     steps:
+      # The branch's tip when the job starts, after the run ahead of it in the group pushed; the event's own commit would be stale by then.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -32,8 +39,8 @@ jobs:
           ISSUE_REACTIONS: ${{ toJSON(github.event.issue.reactions) }}
         run: |
           if python tools/gallery.py accept > result.md; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
-      - name: Thumbnail
-        # Every entry still without one, so an entry accepted before thumbnails existed gets its own too; the runner image has no ffmpeg, so it is installed first.
+      - name: Thumbnail and media type
+        # Every entry still without them, so an entry accepted before they existed gets its own too; the runner image has no ffmpeg, so it is installed first.
         if: steps.file.outputs.ok == 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
@@ -57,9 +64,10 @@ jobs:
           if [ "$OK" = "true" ]; then
             FILE=$(cat result.md)
             gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "Added to the gallery as [\`$FILE\`](https://github.com/$GITHUB_REPOSITORY/blob/main/$FILE). Thank you."
+            gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --add-label accepted   # the record; a label the workflow's token adds starts no run
             gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY"
           else
-            { echo "Not added yet. Edit the issue to fix, then a maintainer accepts it again:"; echo; cat result.md; } > comment.md
+            { echo "Not added yet. Edit the issue to fix, and it is added once the check passes:"; echo; cat result.md; } > comment.md
             gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md
             gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label accepted --add-label needs-fix
           fi
