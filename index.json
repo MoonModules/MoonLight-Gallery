@@ -152,5 +152,19 @@
     "votes": 0,
     "thumb": "thumbs/0015.webp",
     "mediaType": "picture"
+  },
+  {
+    "issue": 16,
+    "kind": "Effect script",
+    "name": "Live Fireworks for 3×64 Cubes",
+    "file": "scripts/0016-live-fireworks-for-3-64-cubes.mle",
+    "description": "A compact live MoonLive fireworks effect for a 128×128 projection of three 64×64 faces. It uses fewer sparks and lighter trails for smaller controllers. Select your three-face cube layout on a 2D layer, then add this effect and select the uploaded MLE. The still is a software-rendered preview of the live script. For recorded playback, extract Fireworks-Grand-Finale-128.avi (128×128, 10 fps, 12 seconds) from the ZIP, upload the AVI to /Gifs, and select it in the Picture effect with source set to video and loop enabled. Larger-cube version: #11",
+    "media": "https://github.com/user-attachments/assets/cffbeaed-002a-47e2-8617-fb824964ea82",
+    "firmware": "8.1.0-dev.25",
+    "author": "GK-Triumvirate",
+    "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/16",
+    "votes": 0,
+    "thumb": "thumbs/0016.webp",
+    "mediaType": "picture"
   }
 ]

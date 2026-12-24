@@ -1,0 +1,88 @@
+// Compact fireworks for 128-pixel cube projections, timed by the MoonLight fleet clock.
+
+class SmallFireworksEffect {
+  byte size = 114;
+  byte pace = 110;
+  byte density = 34;
+  byte intensity = 100;
+  int state[10];
+
+  int dimensions() { return 2; }
+
+  void defineControls() {
+    addControl("size", size, 45, 140); // radius relative to the canvas
+    addControl("pace", pace, 40, 150); // show speed as a percentage
+    addControl("density", density, 16, 48); // number of sparks per burst
+    addControl("intensity", intensity, 30, 100); // peak spark brightness
+  }
+
+  int channel(int hue) {
+    return clamp(abs(mod(hue, 1536) - 768) - 256, 0, 255);
+  }
+
+  void dot(int x, int y, int level) {
+    if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1) { return; }
+    int pixel = y * width + x;
+    int r = state[7] * level / 255;
+    int g = state[8] * level / 255;
+    int b = state[9] * level / 255;
+    addRGB(pixel, r, g, b);
+    addRGB(pixel + 1, r / 2, g / 2, b / 2);
+    addRGB(pixel + width, r / 2, g / 2, b / 2);
+    addRGB(pixel - 1, r / 3, g / 3, b / 3);
+    addRGB(pixel - width, r / 3, g / 3, b / 3);
+  }
+
+  void paintSpark(int i, int range, int drop, int level) {
+    int angle = state[2] * 257 + i * 65536 / density + i * i * 31;
+    int dx = cos(angle) / 256 - 128;
+    int dy = sin(angle) / 256 - 128;
+    int distance = range * (105 + mod(i * 73 + state[2], 151)) / 255;
+    int px = state[0] + dx * distance / 128;
+    int py = state[1] + dy * distance / 128 + drop;
+    dot(px, py, level);
+  }
+
+  void burst(int seq, int ms) {
+    int face = mod(seq, 3);
+    int seed = mod(seq * 119 + 47, 251);
+    state[0] = width * (102 + mod(seed, 53)) / 256;
+    state[1] = height * (45 + mod(seed, 37)) / 256;
+    if (face == 1) { state[0] = state[0] + width / 4; state[1] = state[1] + height * 3 / 8; }
+    if (face == 2) { state[0] = state[0] - width / 4; state[1] = state[1] + height * 3 / 8; }
+    state[2] = seed;
+    int hue = mod(seq * 263, 1536);
+    state[7] = channel(hue);
+    state[8] = channel(hue + 1024);
+    state[9] = channel(hue + 512);
+    if (ms < 0) {
+      int rise = height * ms * ms / 512000;
+      dot(state[0], state[1] + rise, intensity * 2);
+      return;
+    }
+    int ray = width * size * (72 + mod(seed, 43)) / 25600;
+    int tailMs = max(0, ms - 130);
+    state[3] = ray * ms / (ms + 250);
+    state[4] = ray * tailMs / (tailMs + 250);
+    state[5] = height * (ms / 20) * (ms / 20) / 64000;
+    state[6] = min(255, (1150 - ms) * intensity / 290);
+    if (ms < 95) { dot(state[0], state[1], 255); }
+    for (int i = 0; i < density; i = i + 1) {
+      paintSpark(i, state[4], state[5], state[6] / 2);
+      paintSpark(i, state[3], state[5], state[6]);
+    }
+  }
+
+  void tick() {
+    fill(3, 1, 7);
+    int phaseMs = mod(mod(t, 180000) + 180000, 180000);
+    int now = (phaseMs / 4) * pace / 25 + 5400;
+    int seq = now / 135;
+    int phase = mod(now, 135);
+    for (int i = 0; i < 10; i = i + 1) {
+      int offset = 8 - i;
+      int ms = phase + offset * 135;
+      if (ms < 1150) { burst(seq - offset, ms); }
+    }
+  }
+}
