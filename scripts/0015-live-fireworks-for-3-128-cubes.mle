@@ -1,0 +1,95 @@
+// Procedural fireworks on the cube projection, with overlapping rings and fading spark trails.
+
+class FireworksEffect {
+  byte size = 114;
+  byte pace = 110;
+  byte density = 74;
+  byte intensity = 100;
+
+  int dimensions() { return 2; }
+
+  void defineControls() {
+    addControl("size", size, 45, 140); // burst radius as a percentage of the canvas-relative size
+    addControl("pace", pace, 40, 150); // animation speed as a percentage
+    addControl("density", density, 16, 80); // sparks in each burst
+    addControl("intensity", intensity, 30, 100); // peak spark brightness as a percentage
+  }
+
+  int channel(int tint) {
+    return clamp(abs(mod(tint, 1536) - 768) - 256, 0, 255);
+  }
+
+  void spark(int x, int y, int hue, int light, int hot) {
+    if (x < 3 || y < 3 || x >= width - 3 || y >= height - 3) { return; }
+    int pos = y * width + x;
+    int r = min(255, channel(hue) * light / 255 + hot);
+    int g = min(255, channel(hue + 1024) * light / 255 + hot);
+    int b = min(255, channel(hue + 512) * light / 255 + hot);
+    for (int row = 0; row < 7; row = row + 1) {
+      for (int col = 0; col < 7; col = col + 1) {
+        int dist = abs(row - 3) + abs(col - 3);
+        int weight = max(1, 12 - dist * 2);
+        addRGB(pos + (row - 3) * width + col - 3, r * weight / 12, g * weight / 12, b * weight / 12);
+      }
+    }
+  }
+
+  void drawBurst(int sequence, int ageMs) {
+    int face = mod(sequence, 3);
+    int seed = mod(sequence * 119 + 47, 251);
+    int cx = width * (128 + (mod(seed, 53)) - 26) / 256;
+    int cy = height * (63 + (mod(seed, 37)) - 18) / 256;
+    if (face == 1) { cx = cx + width / 4; cy = cy + height * 3 / 8; }
+    if (face == 2) { cx = cx - width / 4; cy = cy + height * 3 / 8; }
+    int hue = mod(sequence * 263, 1536);
+    if (ageMs < 0) {
+      int rise = (ageMs * ageMs) / 2000;
+      spark(cx, cy + rise, hue, intensity * 2, 25);
+      spark(cx - 1, cy + rise + 5, hue, intensity, 0);
+      return;
+    }
+    int tailAge = max(0, ageMs - 155);
+    int midAge = max(0, ageMs - 62);
+    int ray = width * size * (72 + mod(seed, 43)) / 25600;
+    int radius = ray * ageMs / (ageMs + 250);
+    int tail = ray * tailAge / (tailAge + 250);
+    int middle = ray * midAge / (midAge + 250);
+    int drop = height * (ageMs / 20) * (ageMs / 20) / 64000;
+    int tailDrop = height * (tailAge / 20) * (tailAge / 20) / 64000;
+    int light = min(255, (1150 - ageMs) * intensity / 290);
+    if (ageMs < 95) { spark(cx, cy, hue, light, (95 - ageMs) * 2); }
+    for (int i = 0; i < density; i = i + 1) {
+      int angle = seed * 257 + i * 65536 / density + i * i * 31;
+      int dx = (cos(angle) / 256) - 128;
+      int dy = (sin(angle) / 256) - 128;
+      int spread = 105 + mod(i * 73 + seed, 151);
+      int headDist = radius * spread / 255;
+      int tailDist = tail * spread / 255;
+      int tone = hue + mod(i, 4) * 64;
+      if (mod(i, 5) == 0) { tone = tone + 670; }
+      int luma = light * (189 + mod(i * 49 + ageMs / 14, 67)) / 255;
+      if (ageMs > 155) {
+        spark(cx + dx * tailDist / 128, cy + dy * tailDist / 128 + tailDrop, tone, luma / 2, 0);
+      }
+      if (ageMs > 62) {
+        int midDist = middle * spread / 255;
+        spark(cx + dx * midDist / 128, cy + dy * midDist / 128 + (drop + tailDrop) / 2,
+              tone, luma * 3 / 4, 0);
+      }
+      spark(cx + dx * headDist / 128, cy + dy * headDist / 128 + drop, tone, luma, 0);
+    }
+  }
+
+  void tick() {
+    fill(3, 1, 7);
+    int phaseMs = mod(mod(t, 180000) + 180000, 180000);
+    int now = (phaseMs / 4) * pace / 25 + 5400;
+    int seq = now / 135;
+    int phase = mod(now, 135);
+    for (int i = 0; i < 10; i = i + 1) {
+      int offset = 8 - i;
+      int ageMs = phase + offset * 135;
+      if (ageMs < 1150) { drawBurst(seq - offset, ageMs); }
+    }
+  }
+}
