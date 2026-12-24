@@ -180,5 +180,19 @@
     "votes": 0,
     "thumb": "thumbs/0017.webp",
     "mediaType": "picture"
+  },
+  {
+    "issue": 18,
+    "kind": "Effect script",
+    "name": "African Savannah Animals (2 of 2)",
+    "file": "scripts/0018-african-savannah-animals-2-of-2.mle",
+    "description": "Set up one 2D layer named Savanna. Add African Savannah Habitat first, then add this Animals effect second in the same layer. Keep both effects enabled. Habitat paints the full background first, then Animals draws walking wildlife over it. The controls let you choose species, with up to six animals visible at once. Use a canvas at least 25×25 pixels for the animals. The still is a software-rendered preview of the combined stack. Required companion: #13",
+    "media": "https://github.com/user-attachments/assets/87360248-81ed-4252-be17-c731feca36cc",
+    "firmware": "8.1.0-dev.25",
+    "author": "GK-Triumvirate",
+    "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/18",
+    "votes": 0,
+    "thumb": "thumbs/0018.webp",
+    "mediaType": "picture"
   }
 ]

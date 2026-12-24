@@ -1,0 +1,191 @@
+// Savanna. Anatomical silhouettes with individually drawn coat markings.
+// Each animal walks independently among up to six animals in the lower 75%.
+class Savanna {
+  bool lion = true;
+  bool impala = true;
+  bool zebra = true;
+  bool elephant = true;
+  bool giraffe = true;
+  bool hippo = false;
+  bool gorilla = true;
+  byte routes[12];
+  int lastStep = -1;
+  int gait = 0;
+  int shadeInk = 0;
+  int coatInk = 0;
+  int highlightInk = 0;
+  byte animalNote = 0;
+
+  void defineControls() {
+    addSelect("Animals", animalNote, "Up to 6 on screen");
+    addControl("Lion", lion, 0, 1);
+    addControl("Impala", impala, 0, 1);
+    addControl("Zebra", zebra, 0, 1);
+    addControl("Elephant", elephant, 0, 1);
+    addControl("Giraffe", giraffe, 0, 1);
+    addControl("Hippo", hippo, 0, 1);
+    addControl("Gorilla", gorilla, 0, 1);
+  }
+
+  // Six groups of three packed pixel words followed by the species' three colors.
+  Coord3D data(int key) {
+    if (key == 0) { return Coord3D(0, 0, 43008); }
+    if (key == 1) { return Coord3D(173277184, 335544320, 5205); }
+    if (key == 2) { return Coord3D(2086208, 794144752, 447392424); }
+    if (key == 3) { return Coord3D(715825173, 5546, 5685226); }
+    if (key == 4) { return Coord3D(436578304, 379584513, 536872352); }
+    if (key == 5) { return Coord3D(1474626, 704735744, 5); }
+    if (key == 6) { return Coord3D(10906688, 15909244, 16770735); }
+    if (key == 7) { return Coord3D(67108864, 1, 4352); }
+    if (key == 8) { return Coord3D(6553600, 671088640, 25); }
+    if (key == 9) { return Coord3D(260768, 45001384, 782936320); }
+    if (key == 10) { return Coord3D(1072562176, 191, 114683); }
+    if (key == 11) { return Coord3D(109078528, 27262976, 360); }
+    if (key == 12) { return Coord3D(303122, 444680704, 0); }
+    if (key == 13) { return Coord3D(9991778, 14727059, 16509130); }
+    if (key == 14) { return Coord3D(671088640, 40, 42624); }
+    if (key == 15) { return Coord3D(43319296, 671088640, 4194983); }
+    if (key == 16) { return Coord3D(403008144, 36284006, 647588256); }
+    if (key == 17) { return Coord3D(429424642, 570427046, 1743293); }
+    if (key == 18) { return Coord3D(381594132, 85196800, 536871252); }
+    if (key == 19) { return Coord3D(368722, 379931264, 1); }
+    if (key == 20) { return Coord3D(6972531, 14738648, 16775390); }
+    if (key == 22) { return Coord3D(49293984, 627747328, 715784362); }
+    if (key == 23) { return Coord3D(704800086, 714431146, 363506344); }
+    if (key == 24) { return Coord3D(715825837, 680520026, 744073898); }
+    if (key == 25) { return Coord3D(715827720, 363334277, 537044392); }
+    if (key == 26) { return Coord3D(177643866, 714451456, 21); }
+    if (key == 27) { return Coord3D(7245997, 11783649, 16772280); }
+    if (key == 28) { return Coord3D(167772160, 40, 10880); }
+    if (key == 29) { return Coord3D(177864704, 369098752, 1019); }
+    if (key == 30) { return Coord3D(134824, 879192, 648635776); }
+    if (key == 31) { return Coord3D(446070784, 570426025, 173566); }
+    if (key == 32) { return Coord3D(111766020, 23592960, 268435530); }
+    if (key == 33) { return Coord3D(333846, 379607680, 0); }
+    if (key == 34) { return Coord3D(10774581, 16172388, 16702361); }
+    if (key == 36) { return Coord3D(2621440, 548044800, 804782242); }
+    if (key == 37) { return Coord3D(671259306, 535472810, 715827872); }
+    if (key == 38) { return Coord3D(715828222, 671439530, 715827882); }
+    if (key == 39) { return Coord3D(357913920, 380240042, 671094181); }
+    if (key == 40) { return Coord3D(5677142, 444684928, 5); }
+    if (key == 41) { return Coord3D(8414854, 12692920, 16240327); }
+    if (key == 42) { return Coord3D(0, 0, 11776); }
+    if (key == 43) { return Coord3D(50309120, 381665280, 1073610901); }
+    if (key == 44) { return Coord3D(1057019306, 358001343, 711633912); }
+    if (key == 45) { return Coord3D(715833845, 704662170, 2779818); }
+    if (key == 46) { return Coord3D(643065504, 291938306, 174074517); }
+    if (key == 47) { return Coord3D(178935124, 22368856, 254); }
+    if (key == 48) { return Coord3D(6841969, 10394275, 14538942); }
+    return Coord3D(0, 0, 0);
+  }
+
+  void paint(int x, int y, int ink, int pixelW, int pixelH) {
+    RGB c = RGB(ink / 65536, ink / 256, ink);
+    for (int yy = 0; yy < pixelH; yy = yy + 1) {
+      line(x, y + yy, x + pixelW - 1, y + yy, c);
+    }
+  }
+
+  void strip(int bits, int start, int x, int y, int stride, int pixelH) {
+    int pixelW = abs(stride);
+    for (int j = 0; j < 15; j = j + 1) {
+      int shade = bits % 4;
+      if (shade > 0) {
+        int ink = shadeInk;
+        if (shade == 2) { ink = coatInk; }
+        if (shade == 3) { ink = highlightInk; }
+        int position = start + j;
+        int col = position % 20;
+        int row = position / 20;
+        int px = x + (col - 10) * stride;
+        int py = y + row * pixelH;
+        if (row >= 10) {
+          int swing = gait * (1 - (col / 10 + shade) % 2 * 2);
+          px = px + swing * (row - 9) * stride / 3;
+          py = py - max(0, swing) * (row / 12);
+        }
+        paint(px, py, ink, pixelW, pixelH);
+      }
+      bits = bits / 4;
+    }
+  }
+
+  void advance(int count) {
+    for (int slot = 0; slot < count; slot = slot + 1) {
+      int x = routes[slot] % 32;
+      int y = routes[slot + 6];
+      int heading = routes[slot] / 32;
+      int nx = x + cos(heading * 8192) / 21846 - 1;
+      int ny = y + sin(heading * 8192) / 21846 - 1;
+      int blocked = 0;
+      if (max(abs(nx * 2 - 31), abs(ny * 2 - 31)) > 31) { blocked = 1; }
+      for (int other = 0; other < count; other = other + 1) {
+        if (other != slot) {
+          int dx = routes[other] % 32 - x;
+          int dy = routes[other + 6] - y;
+          int gap = abs(dx + x - nx) + abs(dy + y - ny);
+          if (gap < 10 && gap < abs(dx) + abs(dy)) { blocked = 1; }
+        }
+      }
+      if (blocked == 0) {
+        routes[slot] = nx + heading * 32;
+        routes[slot + 6] = ny;
+      } else {
+        routes[slot] = x + (heading + 3 + slot % 2 * 2) % 8 * 32;
+      }
+    }
+  }
+
+
+  void drawAnimal(int id, int slot, int zoom) {
+    int heading = routes[slot] / 32;
+    // Stagger the two sides. Heavy animals take slower steps.
+    gait = scale(sin(t * (132 - id * 13) + id * 9919), 5) - 2;
+    if (id == 3 || id == 5) { gait = gait / 2; }
+    int x = routes[slot] % 32 * (width - 25 * zoom) / 31 + 12 * zoom;
+    int pixelH = zoom;
+    if (id == 4 && zoom > 1) { pixelH = zoom + 1; }
+    int skyHeight = height / 4;
+    int y = routes[slot + 6] * (height - skyHeight - 13 * pixelH - 1) / 31 + skyHeight;
+    int stride = (cos(heading * 8192) / 32768 * 2 - 1) * zoom;
+    int offset = id * 7;
+    Coord3D tones = data(offset + 6);
+    shadeInk = tones.x;
+    coatInk = tones.y;
+    highlightInk = tones.z;
+    for (int group = 0; group < 6; group = group + 1) {
+      Coord3D words = data(offset + group);
+      for (int k = 0; k < 3; k = k + 1) {
+        int bits = words.x;
+        if (k == 1) { bits = words.y; }
+        else if (k == 2) { bits = words.z; }
+        strip(bits, group * 45 + k * 15, x, y, stride, pixelH);
+      }
+    }
+  }
+
+  void tick() {
+    if (min(width, height) < 25) { return; }
+    int stepNo = t / 150;
+    if (lastStep < 0) {
+      for (int i = 0; i < 6; i = i + 1) {
+        routes[i] = 4 + i % 3 * 11 + (i * 3 + 1) % 8 * 32;
+        routes[i + 6] = 7 + i / 3 * 16;
+      }
+    }
+    int slot = 0;
+    int chosen = lion + impala * 2 + zebra * 4 + elephant * 8 + giraffe * 16 + hippo * 32 + gorilla * 64;
+    int zoom = max(1, min(width, height) / 77);
+    for (int id = 0; id < 7; id = id + 1) {
+      if (chosen % 2 == 1 && slot < 6) {
+        drawAnimal(id, slot, zoom);
+        slot = slot + 1;
+      }
+      chosen = chosen / 2;
+    }
+    if (lastStep != stepNo) {
+      lastStep = stepNo;
+      advance(slot);
+    }
+  }
+}
