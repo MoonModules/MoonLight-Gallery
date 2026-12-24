@@ -1,0 +1,108 @@
+// Savanna habitat. Place this effect before Savanna in the same 2D layer.
+class SavannaHabitat {
+  byte palette = 0;
+  bool lake = true;
+  bool trees = true;
+  bool grass = true;
+  int unit = 1;
+
+  void defineControls() {
+    addSelect("Palette", palette, "Golden Hour|Rainy Season");
+    addControl("Lake", lake, 0, 1);
+    addControl("Acacias", trees, 0, 1);
+    addControl("Tall grass", grass, 0, 1);
+  }
+
+  RGB sky(int f) {
+    return RGB(55 - 37 * palette + f * (3 - palette) / 4,
+               24 + 51 * palette + f / 2,
+               72 + 27 * palette + f / 8 * (palette * 2 - 1));
+  }
+
+  RGB earth(int f) {
+    return RGB(124 - 53 * palette + f / 4,
+               94 + 32 * palette + f / 3,
+               63 + 51 * palette + f / 5);
+  }
+
+  void oval(int x, int y, int rx, int ry, RGB c) {
+    ry = max(1, ry);
+    for (int j = 0; j <= ry * 2; j = j + 1) {
+      int dy = j - ry;
+      int half = rx - rx * dy * dy / (ry * ry);
+      line(x - half, y + dy, x + half, y + dy, c);
+    }
+  }
+
+  void backdrop(int ridge) {
+    for (int y = 0; y < height; y = y + 1) {
+      RGB c = earth((height - y) * 255 / (height - ridge));
+      if (y < ridge) { c = sky(y * 255 / ridge); }
+      line(0, y, width - 1, y, c);
+    }
+    oval(width * 68 / 100, height * 14 / 100, unit * 2, unit * 2, RGB(251, 230, 165));
+    for (int x = 0; x < width; x = x + 1) {
+      int top = ridge - scale(sin(x * 122880 / width), height / 9);
+      line(x, top, x, ridge + 2, earth(180));
+    }
+    int passage = abs(t / 18 % 1024);
+    if (passage < 256) {
+      int cx = unit * 2 + passage * (width - unit * 4) / 256;
+      int cy = height / 9 + 4 + abs(passage - 128) * unit / 256;
+      int rise = 4 + scale(sin(passage * 2380), unit);
+      for (int w = 0; w < 4; w = w + 1) {
+        int yy = cy + w / 2;
+        line(cx, yy, cx + (w % 2 * 2 - 1) * unit * 2, yy - rise, RGB(236, 225, 199));
+      }
+    }
+  }
+
+  void water(int clock) {
+    int x = width * 73 / 100;
+    int y = height * 78 / 100;
+    int shore = width * 25 / 100;
+    int bank = height / 10;
+    oval(x, y, shore, bank, RGB(163, 154, 93));
+    oval(x, y - 1, shore - unit, bank - unit / 3, RGB(81, 190, 186));
+    oval(x + unit / 2, y + unit / 3, shore - unit * 2, bank - unit, RGB(47, 131, 185));
+    for (int i = 0; i < 8; i = i + 1) {
+      int xx = x - width / 6 + scale(sin(clock * 6 + i * 11931), width / 4);
+      int yy = y + (i - 4) * height / 62;
+      line(xx, yy, xx + 1 + width / 16, yy, RGB(175, 233, 241));
+    }
+  }
+
+  void acacias() {
+    for (int i = 0; i < 3; i = i + 1) {
+      int x = width * (14 + i * 32) / 100;
+      int y = height * (55 + i % 2 * 6) / 100;
+      int crown = y - unit * 3;
+      oval(x, y - unit * 2, max(1, unit / 2), unit * 2, RGB(211, 156, 96));
+      line(x, y - unit, x - unit * 2, crown, RGB(211, 156, 96));
+      line(x, y - unit, x + unit * 2, crown, RGB(211, 156, 96));
+      oval(x, crown, unit * 3, unit, RGB(66, 171, 85));
+      oval(x - unit / 2, crown - unit / 2, unit * 2, unit / 2, RGB(142, 217, 93));
+    }
+  }
+
+  void tick() {
+    if (width < 8 || height < 8) { return; }
+    unit = max(1, min(width, height) / 29);
+    backdrop(height / 4);
+    if (lake) { water(t % 480000); }
+    if (trees) { acacias(); }
+    if (grass) {
+      for (int i = 0; i < 26; i = i + 1) {
+        int seed = (i * 73 + 11) % 257;
+        int band = 62 + i * 27 % 37;
+        int x = unit + seed * (width - unit * 2) / 257;
+        int y = height * band / 100;
+        if (!lake || seed < 118 || band > 89) {
+          oval(x, y, unit, unit / 3, RGB(168, 213, 76));
+          line(x, y, x + unit, y - unit * 2, RGB(228, 230, 133));
+          line(x, y, x - unit, y - unit, RGB(195, 219, 98));
+        }
+      }
+    }
+  }
+}

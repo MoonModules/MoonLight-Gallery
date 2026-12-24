@@ -166,5 +166,19 @@
     "votes": 0,
     "thumb": "thumbs/0016.webp",
     "mediaType": "picture"
+  },
+  {
+    "issue": 17,
+    "kind": "Effect script",
+    "name": "African Savannah Habitat (1 of 2)",
+    "file": "scripts/0017-african-savannah-habitat-1-of-2.mle",
+    "description": "Install and add this effect first in a 2D layer named Savanna. It paints the sky and terrain and adds birds, a lake, acacias and tall grass. It also offers Golden Hour and Rainy Season palettes. To assemble the complete scene, add African Savannah Animals as the next effect in the same layer, immediately after Habitat. The still is a software-rendered preview.",
+    "media": "https://github.com/user-attachments/assets/9770a242-0d58-4711-8475-f38d7d2c6c37",
+    "firmware": "8.1.0-dev.25",
+    "author": "GK-Triumvirate",
+    "url": "https://github.com/MoonModules/MoonLight-Gallery/issues/17",
+    "votes": 0,
+    "thumb": "thumbs/0017.webp",
+    "mediaType": "picture"
   }
 ]
